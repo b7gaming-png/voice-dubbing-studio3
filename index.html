@@ -1,56 +1,60 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voice Studio</title>
+<title>Voomlix Voice Studio</title>
 <style>
-body{margin:0;background:#0b1020;color:white;font-family:Arial;padding:20px}
-.box{max-width:600px;margin:20px auto;background:#18223a;padding:22px;border-radius:18px}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#090d18;color:white;font-family:Arial}
+.app{max-width:600px;margin:20px auto;background:#151e32;padding:22px;border-radius:18px}
 h1{text-align:center;color:#a78bfa}
-textarea,select,input{width:100%;padding:13px;margin:10px 0 18px;box-sizing:border-box;border-radius:9px;background:#0b1020;color:white;border:1px solid #64748b}
-button{width:100%;padding:14px;margin:7px 0;border:0;border-radius:9px;background:#8b5cf6;color:white;font-size:16px;font-weight:bold}
+label{display:block;margin-top:18px;font-weight:bold}
+textarea,select,input{width:100%;padding:14px;margin-top:9px;background:#090d18;color:white;border:1px solid #52617d;border-radius:10px}
+textarea{min-height:130px}
+button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:10px;background:#8b5cf6;color:white;font-weight:bold;font-size:16px}
 .stop{background:#475569}
+audio{width:100%;margin-top:15px}
+small{color:#bdc7da;line-height:1.5}
 </style>
 </head>
 <body>
-<div class="box">
+<div class="app">
 <h1>🎙️ Voice Studio</h1>
+<p>Upload audio, write text and create speech.</p>
 
-<h3>1. Upload Your Recording</h3>
+<label>1. Upload Audio Recording</label>
 <input type="file" id="audioFile" accept="audio/*">
-<audio id="player" controls style="width:100%;display:none"></audio>
+<audio id="player" controls hidden></audio>
+<small>Your uploaded audio can be played here. It will not be copied as a speaking voice.</small>
 
-<h3>2. Enter Your Text</h3>
-<textarea id="text" rows="5" placeholder="Write your English text here..."></textarea>
+<label>2. Write Your New Text</label>
+<textarea id="text" placeholder="Write your script here..."></textarea>
 
-<h3>3. Select AI Voice</h3>
+<label>3. Select English Voice</label>
 <select id="voice"></select>
 
-<h3>4. Select Emotion</h3>
+<label>4. Choose Emotion</label>
 <select id="emotion">
 <option value="normal">Normal</option>
 <option value="happy">Happy</option>
-<option value="sad">Sad</option>
 <option value="excited">Excited</option>
+<option value="sad">Sad</option>
 <option value="calm">Calm</option>
 <option value="story">Storytelling</option>
 </select>
 
-<button onclick="speak()">▶ Generate Voice</button>
-<button class="stop" onclick="speechSynthesis.cancel()">■ Stop</button>
+<button onclick="speak()">▶ Generate Speech</button>
+<button class="stop" onclick="stopSpeech()">■ Stop</button>
+<p id="status"><small>Ready to create speech.</small></p>
 </div>
 
 <script>
-const file=document.getElementById("audioFile");
 const player=document.getElementById("player");
-
-file.addEventListener("change",()=>{
- const f=file.files[0];
- if(f){
- player.src=URL.createObjectURL(f);
- player.style.display="block";
+document.getElementById("audioFile").addEventListener("change",function(){
+ if(this.files.length){
+ player.src=URL.createObjectURL(this.files[0]);
+ player.hidden=false;
  }
 });
 
@@ -59,32 +63,44 @@ function loadVoices(){
  voices=speechSynthesis.getVoices();
  const select=document.getElementById("voice");
  select.innerHTML="";
- voices.filter(v=>v.lang.startsWith("en")).forEach(v=>{
- const o=document.createElement("option");
- o.value=voices.indexOf(v);
- o.textContent=v.name+" ("+v.lang+")";
- select.appendChild(o);
+ const english=voices.filter(v=>v.lang.toLowerCase().startsWith("en"));
+ (english.length?english:voices).forEach(v=>{
+  let option=document.createElement("option");
+  option.value=voices.indexOf(v);
+  option.textContent=v.name+" - "+v.lang;
+  select.appendChild(option);
  });
 }
 speechSynthesis.onvoiceschanged=loadVoices;
 loadVoices();
 
 function speak(){
- const t=document.getElementById("text").value.trim();
- if(!t){alert("Enter text first!");return;}
+ const text=document.getElementById("text").value.trim();
+ if(!text){alert("Please enter your text!");return;}
  speechSynthesis.cancel();
- const msg=new SpeechSynthesisUtterance(t);
- const i=document.getElementById("voice").value;
- if(i!=="")msg.voice=voices[Number(i)];
- const e=document.getElementById("emotion").value;
+ const msg=new SpeechSynthesisUtterance(text);
+ const index=document.getElementById("voice").value;
+ if(index!=="")msg.voice=voices[Number(index)];
+ const emotion=document.getElementById("emotion").value;
  const settings={
- normal:[1,1],happy:[1.1,1.2],sad:[0.85,0.8],
- excited:[1.2,1.25],calm:[0.9,0.9],story:[0.92,1.08]
+ normal:[1,1],
+ happy:[1.08,1.15],
+ excited:[1.15,1.2],
+ sad:[0.88,0.85],
+ calm:[0.9,0.95],
+ story:[0.92,1.08]
  };
- msg.rate=settings[e][0];
- msg.pitch=settings[e][1];
+ msg.rate=settings[emotion][0];
+ msg.pitch=settings[emotion][1];
  msg.lang="en-US";
+ msg.onstart=()=>document.getElementById("status").textContent="Speaking...";
+ msg.onend=()=>document.getElementById("status").textContent="Finished!";
+ msg.onerror=()=>document.getElementById("status").textContent="Speech error. Try another voice.";
  speechSynthesis.speak(msg);
+}
+function stopSpeech(){
+ speechSynthesis.cancel();
+ document.getElementById("status").textContent="Stopped.";
 }
 </script>
 </body>
